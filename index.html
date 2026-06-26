@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metaball Typography</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #111;
+  --surface: #191919;
+  --border: #272727;
+  --text-1: #e4e4e4;
+  --text-2: #777;
+  --text-3: #3a3a3a;
+  --track: #252525;
+  --blob-blur: 5px;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  background: var(--bg);
+  color: var(--text-1);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: 264px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  height: 100vh;
+}
+
+.s-header {
+  padding: 22px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.s-brand {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 3px;
+}
+.s-sub { font-size: 11px; color: var(--text-2); }
+
+.s-section {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.s-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+textarea#textInput {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 9px 11px;
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  outline: none;
+  resize: none;
+  font-family: inherit;
+  line-height: 1.45;
+  min-height: 50px;
+}
+textarea#textInput:focus { border-color: #404040; }
+
+select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px 11px;
+  color: var(--text-1);
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+}
+select:focus { border-color: #404040; }
+
+.ctrl { display: flex; flex-direction: column; gap: 6px; }
+.ctrl-header { display: flex; justify-content: space-between; align-items: baseline; }
+.ctrl-name { font-size: 11px; color: var(--text-2); }
+.ctrl-val  {
+  font-size: 11px; color: var(--text-1); font-weight: 500;
+  font-variant-numeric: tabular-nums; min-width: 26px; text-align: right;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%; height: 2px;
+  background: var(--track);
+  border-radius: 99px;
+  outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px;
+  border-radius: 50%; background: #fff;
+  cursor: pointer; transition: transform .1s;
+}
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+
+.btn-group { display: flex; flex-direction: column; gap: 7px; }
+.btn {
+  width: 100%; padding: 10px;
+  border-radius: 5px;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: .11em; text-transform: uppercase;
+  cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+  border: 1px solid transparent;
+  outline: none; font-family: inherit;
+}
+.btn-white { background: #fff; color: #000; border-color: #fff; }
+.btn-white:hover { background: #ddd; border-color: #ddd; }
+.btn-ghost { background: transparent; color: var(--text-2); border-color: var(--border); }
+.btn-ghost:hover { border-color: #444; color: var(--text-1); }
+
+.s-spacer { flex: 1; }
+.s-footer {
+  padding: 14px 20px;
+  font-size: 9px; color: var(--text-3);
+  letter-spacing: .06em;
+}
+
+/* ── CANVAS AREA ── */
+#canvasArea {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7f6f1;
+  position: relative;
+  overflow: hidden;
+  height: 100vh;
+}
+
+#blobWrap {
+  line-height: 0;
+}
+
+/* Apply filter directly to the canvas element.
+   Putting it on a parent div causes GPU-compositing browsers (Chrome/Safari
+   with hardware acceleration) to hoist the canvas onto its own layer and
+   bypass the parent's filter entirely, leaving a blank white output. */
+#blobCanvas {
+  display: block;
+  filter: blur(var(--blob-blur)) contrast(24);
+}
+
+#statusBar {
+  position: absolute;
+  bottom: 13px; right: 15px;
+  font-size: 9px; color: #bbb;
+  letter-spacing: .08em;
+  font-family: -apple-system, sans-serif;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <div class="s-header">
+    <div class="s-brand">Metaball Type</div>
+    <div class="s-sub">Organic circle typography</div>
+  </div>
+
+  <div class="s-section">
+    <div class="s-label">Text</div>
+    <textarea id="textInput" rows="2" spellcheck="false">BLOB</textarea>
+  </div>
+
+  <div class="s-section">
+    <div class="s-label">Typeface</div>
+    <select id="fontSelect">
+      <option value="Arial Black">Arial Black</option>
+      <option value="Impact">Impact</option>
+      <option value="Georgia">Georgia</option>
+      <option value="Courier New">Courier New</option>
+      <option value="Times New Roman">Times New Roman</option>
+    </select>
+  </div>
+
+  <div class="s-section">
+    <div class="s-label">Parameters</div>
+
+    <div class="ctrl">
+      <div class="ctrl-header">
+        <span class="ctrl-name">Font Size</span>
+        <span class="ctrl-val" id="vFontSize">240</span>
+      </div>
+      <input type="range" id="fontSize" min="40" max="380" value="240" step="4">
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-header">
+        <span class="ctrl-name">Thickness</span>
+        <span class="ctrl-val" id="vInset">0</span>
+      </div>
+      <input type="range" id="inset" min="0" max="100" value="0">
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-header">
+        <span class="ctrl-name">Roughness</span>
+        <span class="ctrl-val" id="vRoughness">40</span>
+      </div>
+      <input type="range" id="roughness" min="0" max="100" value="40">
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-header">
+        <span class="ctrl-name">Density</span>
+        <span class="ctrl-val" id="vDensity">50</span>
+      </div>
+      <input type="range" id="density" min="0" max="100" value="50">
+    </div>
+  </div>
+
+  <div class="s-section">
+    <div class="s-label">Actions</div>
+    <div class="btn-group">
+      <button class="btn btn-white" id="btnDownload">↓ Download PNG</button>
+      <button class="btn btn-ghost"  id="btnReseed">Randomize Pattern ↺</button>
+    </div>
+  </div>
+
+  <div class="s-spacer"></div>
+  <div class="s-footer" id="sFooter">Vanilla JS · No dependencies</div>
+</aside>
+
+<div id="canvasArea">
+  <div id="blobWrap">
+    <canvas id="blobCanvas"></canvas>
+  </div>
+  <div id="statusBar"></div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   PERLIN NOISE  (classic 2-D, seeded)
+   ============================================================ */
+const Noise = (() => {
+  const perm = new Uint8Array(512);
+
+  function seed(s) {
+    let rng = (s >>> 0) || 1;
+    const next = () => { rng = Math.imul(rng ^ (rng >>> 13), 1540483477) >>> 0; return rng / 4294967296; };
+    const p = Array.from({ length: 256 }, (_, i) => i);
+    for (let i = 255; i > 0; i--) { const j = (next() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+  }
+
+  const DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+  function grad(h, x, y) { const [dx,dy] = DIRS[h & 7]; return dx*x + dy*y; }
+  function fade(t) { return t*t*t*(t*(t*6-15)+10); }
+  function lerp(t,a,b) { return a + t*(b-a); }
+
+  function n2(x, y) {
+    const xi = Math.floor(x) & 255, yi = Math.floor(y) & 255;
+    const xf = x - Math.floor(x), yf = y - Math.floor(y);
+    const u = fade(xf), v = fade(yf);
+    const aa = perm[perm[xi]   + yi],   ab = perm[perm[xi]   + yi+1];
+    const ba = perm[perm[xi+1] + yi],   bb = perm[perm[xi+1] + yi+1];
+    return lerp(v,
+      lerp(u, grad(aa, xf,   yf  ), grad(ba, xf-1, yf  )),
+      lerp(u, grad(ab, xf,   yf-1), grad(bb, xf-1, yf-1))
+    );
+  }
+
+  seed(42);
+  return { seed, n2 };
+})();
+
+/* ============================================================
+   DOM REFS
+   ============================================================ */
+const blobCanvas  = document.getElementById('blobCanvas');
+const blobWrap    = document.getElementById('blobWrap');
+const canvasArea  = document.getElementById('canvasArea');
+const ctx         = blobCanvas.getContext('2d');
+const statusBar   = document.getElementById('statusBar');
+const sFooter     = document.getElementById('sFooter');
+
+const textInput   = document.getElementById('textInput');
+const fontSelect  = document.getElementById('fontSelect');
+const slFontSize  = document.getElementById('fontSize');
+const slInset     = document.getElementById('inset');
+const slRoughness = document.getElementById('roughness');
+const slDensity   = document.getElementById('density');
+
+const vFontSize   = document.getElementById('vFontSize');
+const vInset      = document.getElementById('vInset');
+const vRoughness  = document.getElementById('vRoughness');
+const vDensity    = document.getElementById('vDensity');
+
+/* ============================================================
+   CANVAS SIZE  (responsive, recalculated on resize)
+   ============================================================ */
+let CW = 800, CH = 440;  // mutable canvas dimensions
+
+function resizeCanvas() {
+  const pad = 48;
+  CW = Math.max(200, canvasArea.clientWidth  - pad);
+  CH = Math.max(120, canvasArea.clientHeight - pad);
+  blobCanvas.width  = CW;
+  blobCanvas.height = CH;
+  sFooter.textContent = `${CW}×${CH} · Vanilla JS`;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let circles   = [];
+let noiseSeed = 42;
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function hashStr(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h || 1;
+}
+
+/* ============================================================
+   RASTERIZE TEXT  →  ImageData
+   ============================================================ */
+function rasterizeText(text, font, requestedSize) {
+  const off = document.createElement('canvas');
+  off.width = CW; off.height = CH;
+  const c = off.getContext('2d');
+
+  const lines = text.split('\n').filter(l => l.trim());
+  const PAD   = CW * 0.08; // 8% horizontal margin each side
+
+  // Shrink-to-fit: reduce font size until every line fits within usable width
+  let fontSize = requestedSize;
+  while (fontSize > 14) {
+    c.font = `900 ${fontSize}px "${font}", "Arial Black", Impact, sans-serif`;
+    const maxW = Math.max(...lines.map(l => c.measureText(l).width));
+    if (maxW <= CW - PAD * 2) break;
+    fontSize -= 3;
+  }
+
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, CW, CH);
+  c.fillStyle = '#000';
+  c.font = `900 ${fontSize}px "${font}", "Arial Black", Impact, sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+
+  const lineH  = fontSize * 1.15;
+  const totalH = lineH * lines.length;
+  const startY = CH / 2 - totalH / 2 + fontSize / 2;
+  lines.forEach((line, i) => c.fillText(line, CW / 2, startY + i * lineH));
+
+  return c.getImageData(0, 0, CW, CH);
+}
+
+/* ============================================================
+   DISTANCE TRANSFORM  (BFS inward from glyph boundary)
+   Returns Float32Array: dist >= 0 inside glyph, -1 outside.
+   ============================================================ */
+function distanceTransform(imgData) {
+  const { data, width: iw, height: ih } = imgData;
+  const N = iw * ih;
+  const inside = new Uint8Array(N);
+  for (let i = 0; i < N; i++) inside[i] = data[i * 4] < 128 ? 1 : 0;
+
+  const dist  = new Float32Array(N).fill(-1);
+  const queue = new Int32Array(N);
+  let head = 0, tail = 0;
+
+  for (let y = 0; y < ih; y++) {
+    for (let x = 0; x < iw; x++) {
+      const idx = y * iw + x;
+      if (!inside[idx]) continue;
+      if (
+        x === 0 || !inside[idx - 1] ||
+        x === iw-1 || !inside[idx + 1] ||
+        y === 0 || !inside[idx - iw] ||
+        y === ih-1 || !inside[idx + iw]
+      ) { dist[idx] = 0; queue[tail++] = idx; }
+    }
+  }
+
+  while (head < tail) {
+    const idx = queue[head++];
+    const d1  = dist[idx] + 1;
+    const y = (idx / iw) | 0, x = idx % iw;
+    const ns = [y>0?idx-iw:-1, y<ih-1?idx+iw:-1, x>0?idx-1:-1, x<iw-1?idx+1:-1];
+    for (const n of ns) {
+      if (n < 0 || !inside[n] || dist[n] >= 0) continue;
+      dist[n] = d1; queue[tail++] = n;
+    }
+  }
+  return dist;
+}
+
+/* ============================================================
+   CIRCLE PLACEMENT  (Perlin-scattered grid, adaptive sizing)
+   ============================================================ */
+function placeCircles(distField, { inset, roughness, density }, maxDist) {
+  // Adaptive sizing: all parameters scale with the glyph's thickest stroke.
+  // maxDist = distance-field maximum = half-stroke-width of the boldest stroke.
+  const halfStroke = Math.max(maxDist, 12);
+
+  // baseR = 35% of half-stroke → ≈3 circles fit across the thickest part.
+  const baseR  = halfStroke * 0.35;
+
+  // blurPx / baseR = 0.60.  Analysis:
+  //   centre darkness: 1 − e^{−1/(2×0.36)} = 0.75 → value = 0.25 → black after contrast ✓
+  //   merging gap threshold: 1.35 × σ = 1.35 × 0.60 × baseR = 0.81 × baseR
+  const blurPx = baseR * 0.60;
+
+  // gridSpacing = baseR × (1.2 + blend × 2.4)
+  //   density 0  → ×1.2 (heavy overlap → solid fill)
+  //   density 50 → ×2.4, gap = 0.4 × baseR < 0.81 × baseR → MERGES
+  //   density 75 → ×3.0, gap = 1.0 × baseR > 0.81 × baseR → individual circles
+  const gridSpacing = baseR * (1.2 + (density / 100) * 2.4);
+
+  // Noise scatter: up to 40% of one grid cell at max roughness
+  const noiseAmp = gridSpacing * (roughness / 100) * 0.40;
+
+  // Inset: fraction of half-stroke depth (0 → no erosion, 100 → eats to centreline)
+  const insetPx  = inset * (halfStroke / 100);
+
+  const FREQ = 0.022;
+
+  document.documentElement.style.setProperty('--blob-blur', blurPx.toFixed(1) + 'px');
+
+  Noise.seed(noiseSeed);
+  const result = [];
+
+  for (let gy = gridSpacing * 0.5; gy < CH; gy += gridSpacing) {
+    for (let gx = gridSpacing * 0.5; gx < CW; gx += gridSpacing) {
+      const ox = Noise.n2(gx * FREQ,        gy * FREQ + 17.3) * noiseAmp;
+      const oy = Noise.n2(gx * FREQ + 83.1, gy * FREQ + 41.7) * noiseAmp;
+      const px = gx + ox, py = gy + oy;
+
+      if (px < 0 || px >= CW || py < 0 || py >= CH) continue;
+      const xi = Math.min(CW-1, Math.max(0, Math.round(px)));
+      const yi = Math.min(CH-1, Math.max(0, Math.round(py)));
+      const d  = distField[yi * CW + xi];
+      if (d < 0 || d < insetPx) continue;
+
+      // Radius varies ±35% around baseR for organic size diversity
+      const rn = Noise.n2(gx * 0.04 + 200, gy * 0.04 + 300);
+      const r  = Math.max(3, baseR * (0.65 + 0.70 * (rn * 0.5 + 0.5)));
+      result.push({ x: px, y: py, r });
+    }
+  }
+  return result;
+}
+
+/* ============================================================
+   RENDER  (CSS-filter display canvas)
+   ============================================================ */
+function renderDisplay() {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = '#000000';
+  for (const { x, y, r } of circles) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/* ============================================================
+   FULL PIPELINE
+   ============================================================ */
+function rebuild() {
+  const params    = getParams();
+  const imgData   = rasterizeText(params.text, params.font, params.fontSize);
+  const distField = distanceTransform(imgData);
+
+  // Max value in distField = half-width of the thickest stroke in the glyph
+  let maxDist = 0;
+  for (let i = 0; i < distField.length; i++) {
+    if (distField[i] > maxDist) maxDist = distField[i];
+  }
+
+  circles = placeCircles(distField, params, maxDist);
+  renderDisplay();
+  statusBar.textContent = `${circles.length} circles · ${CW}×${CH}`;
+}
+
+function getParams() {
+  return {
+    text:      textInput.value.trim() || 'BLOB',
+    font:      fontSelect.value,
+    fontSize:  parseInt(slFontSize.value),
+    inset:     parseInt(slInset.value),
+    roughness: parseInt(slRoughness.value),
+    density:   parseInt(slDensity.value),
+  };
+}
+
+/* ============================================================
+   EXPORT  (transparent PNG, software metaball threshold)
+   ============================================================ */
+function exportPNG() {
+  const blurPx = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--blob-blur')
+  ) || 5;
+
+  const off = document.createElement('canvas');
+  off.width = CW; off.height = CH;
+  const oc = off.getContext('2d');
+  oc.fillStyle = '#ffffff';
+  oc.fillRect(0, 0, CW, CH);
+  oc.filter = `blur(${blurPx}px)`;
+  oc.fillStyle = '#000000';
+  for (const { x, y, r } of circles) {
+    oc.beginPath(); oc.arc(x, y, r, 0, Math.PI * 2); oc.fill();
+  }
+  oc.filter = 'none';
+
+  const id = oc.getImageData(0, 0, CW, CH);
+  const d  = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const luma = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+    if (luma < 128) { d[i] = 0; d[i+1] = 0; d[i+2] = 0; d[i+3] = 255; }
+    else            { d[i+3] = 0; }
+  }
+  oc.putImageData(id, 0, 0);
+
+  const a = document.createElement('a');
+  a.download = `metaball-${(textInput.value.trim() || 'type').slice(0,20)}.png`;
+  a.href = off.toDataURL('image/png');
+  a.click();
+}
+
+/* ============================================================
+   DEBOUNCE
+   ============================================================ */
+let _t = null;
+function schedule(delay = 60) {
+  clearTimeout(_t);
+  _t = setTimeout(rebuild, delay);
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+function bindSlider(slider, display) {
+  display.textContent = slider.value;
+  slider.addEventListener('input', () => { display.textContent = slider.value; schedule(50); });
+}
+bindSlider(slFontSize,  vFontSize);
+bindSlider(slInset,     vInset);
+bindSlider(slRoughness, vRoughness);
+bindSlider(slDensity,   vDensity);
+
+textInput.addEventListener('input', () => {
+  noiseSeed = hashStr(textInput.value) % 0xffff;
+  schedule(220);
+});
+fontSelect.addEventListener('change', () => schedule(80));
+
+document.getElementById('btnDownload').addEventListener('click', exportPNG);
+document.getElementById('btnReseed').addEventListener('click', () => {
+  noiseSeed = (Math.random() * 0xffff) | 0;
+  rebuild();
+});
+
+let _resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(_resizeTimer);
+  _resizeTimer = setTimeout(() => { resizeCanvas(); rebuild(); }, 120);
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+noiseSeed = hashStr(textInput.value) % 0xffff;
+resizeCanvas();
+document.fonts.ready.then(() => rebuild());
+</script>
+</body>
+</html>
